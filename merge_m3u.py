@@ -37,6 +37,13 @@ SOURCES = [
 
 BEIN_GROUP = "00 - beIN Sports"
 BEIN_PATTERN = re.compile(r"\bbein(\s*sports)?\b", re.I)
+
+MOROCCO_GROUP = "01 - Morocco"
+MOROCCO_PATTERN = re.compile(
+    r"\b(morocco|maroc|2m|medi1|arradia|arryadia|al aoula|tamazight|chada)\b",
+    re.I,
+)
+
 OUTPUT_FILE = "playlist.m3u"
 
 
@@ -59,6 +66,7 @@ def fetch_lines(url: str) -> list[str]:
 def main() -> None:
     seen_urls: set[str] = set()
     bein_entries: list[tuple[str, str]] = []
+    morocco_entries: list[tuple[str, str]] = []
     other_entries: list[tuple[str, str]] = []
 
     for group_name, url in SOURCES:
@@ -80,6 +88,8 @@ def main() -> None:
                     seen_urls.add(stream_url)
                     if BEIN_PATTERN.search(extinf):
                         bein_entries.append((set_group(extinf, BEIN_GROUP), stream_url))
+                    elif group_name == "Morocco" or MOROCCO_PATTERN.search(extinf):
+                        morocco_entries.append((set_group(extinf, MOROCCO_GROUP), stream_url))
                     else:
                         other_entries.append((set_group(extinf, group_name), stream_url))
                 i += 2
@@ -87,14 +97,17 @@ def main() -> None:
                 i += 1
 
     out = ["#EXTM3U"]
-    for extinf, stream_url in bein_entries + other_entries:
+    for extinf, stream_url in bein_entries + morocco_entries + other_entries:
         out.append(extinf)
         out.append(stream_url)
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
 
-    print(f"Done. beIN: {len(bein_entries)}, Other: {len(other_entries)}, Total: {len(seen_urls)}")
+    print(
+        f"Done. beIN: {len(bein_entries)}, Morocco: {len(morocco_entries)}, "
+        f"Other: {len(other_entries)}, Total: {len(seen_urls)}"
+    )
 
 
 if __name__ == "__main__":
