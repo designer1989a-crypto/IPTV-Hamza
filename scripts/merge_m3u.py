@@ -2,65 +2,65 @@ import urllib.request
 from pathlib import Path
 
 SOURCES = [
-    ("Sports - beIN", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-    ("Morocco", "https://iptv-org.github.io/iptv/countries/ma.m3u"),
-    ("News - Arabic", "https://iptv-org.github.io/iptv/languages/ara.m3u"),
-    ("Kids", "https://iptv-org.github.io/iptv/categories/kids.m3u"),
-    ("Regions - Arab World", "https://iptv-org.github.io/iptv/regions/arab.m3u"),
-    ("Countries - Egypt", "https://iptv-org.github.io/iptv/countries/eg.m3u"),
-    ("Countries - Saudi Arabia", "https://iptv-org.github.io/iptv/countries/sa.m3u"),
-    ("Countries - UAE", "https://iptv-org.github.io/iptv/countries/ae.m3u"),
-    ("Countries - France", "https://iptv-org.github.io/iptv/countries/fr.m3u"),
-    ("Countries - Spain", "https://iptv-org.github.io/iptv/countries/es.m3u"),
-    ("Countries - Turkey", "https://iptv-org.github.io/iptv/countries/tr.m3u"),
-    ("Categories - Movies", "https://iptv-org.github.io/iptv/categories/movies.m3u"),
-    ("Categories - Series", "https://iptv-org.github.io/iptv/categories/series.m3u"),
+    ("01 - beIN Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+    ("02 - Morocco", "https://iptv-org.github.io/iptv/countries/ma.m3u"),
+    ("03 - News Arabic", "https://iptv-org.github.io/iptv/languages/ara.m3u"),
+    ("04 - Kids", "https://iptv-org.github.io/iptv/categories/kids.m3u"),
+    ("05 - Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+    ("07 - World / Regions", "https://iptv-org.github.io/iptv/regions/arab.m3u"),
+    ("07 - World / Regions", "https://iptv-org.github.io/iptv/regions/afr.m3u"),
+    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/fr.m3u"),
+    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/es.m3u"),
+    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/tr.m3u"),
 ]
 
 OUTPUT_FILE = Path("playlist.m3u")
 
 BEIN_KEYS = ("bein", "beinsport", "be in sport", "بي إن")
-NEWS_KEYS = ("aljazeera", "alarabiya", "sky news", "bbc arabic", "france 24", "alhadath", "الجزيرة", "العربية")
-KIDS_KEYS = ("spacetoon", "cartoon", "disney", "nick", "mbc3", "jeem", "baraem", "kids")
+MOROCCO_KEYS = ("morocco", "maroc", "2m", "al aoula", "arriadia", "medi1", "المغربية", "الرياضية")
+NEWS_KEYS = ("aljazeera", "alarabiya", "sky news", "bbc arabic", "france 24", "alhadath", "asharq", "الجزيرة", "العربية", "الحدث")
+KIDS_KEYS = ("spacetoon", "cartoon", "disney", "nick", "mbc3", "jeem", "baraem", "kids", "طيور")
 
 
-def fetch_text(url: str, timeout: int = 20) -> str:
+def fetch_text(url: str, timeout: int = 25) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", errors="replace")
 
 
 def set_group(extinf: str, group_name: str) -> str:
-    safe_group = group_name.replace('"', "")
+    safe = group_name.replace('"', "")
     if 'group-title="' in extinf:
-        start = extinf.index('group-title="') + len('group-title="')
-        end = extinf.find('"', start)
-        if end != -1:
-            return extinf[:start] + safe_group + extinf[end:]
+        s = extinf.index('group-title="') + len('group-title="')
+        e = extinf.find('"', s)
+        if e != -1:
+            return extinf[:s] + safe + extinf[e:]
     if "," in extinf:
-        prefix, title = extinf.split(",", 1)
-        return f'{prefix} group-title="{safe_group}",{title}'
-    return f'{extinf} group-title="{safe_group}"'
+        p, t = extinf.split(",", 1)
+        return f'{p} group-title="{safe}",{t}'
+    return f'{extinf} group-title="{safe}"'
 
 
 def classify(source_group: str, extinf: str, url: str) -> str:
     text = f"{extinf} {url}".lower()
     if any(k in text for k in BEIN_KEYS):
-        return "Sports - beIN"
-    if source_group == "Morocco":
-        return "Morocco"
-    if source_group == "Kids" or any(k in text for k in KIDS_KEYS):
-        return "Kids"
-    if source_group == "News - Arabic" or (
-        source_group == "Regions - Arab World" and any(k in text for k in NEWS_KEYS)
+        return "01 - beIN Sports"
+    if source_group == "02 - Morocco" or any(k in text for k in MOROCCO_KEYS):
+        return "02 - Morocco"
+    if source_group == "04 - Kids" or any(k in text for k in KIDS_KEYS):
+        return "04 - Kids"
+    if source_group == "03 - News Arabic" or (
+        source_group == "07 - World / Regions" and any(k in text for k in NEWS_KEYS)
     ):
-        return "News - Arabic"
-    return source_group
+        return "03 - News Arabic"
+    if source_group in ("01 - beIN Sports", "05 - Sports"):
+        return "05 - Sports"
+    return "07 - World / Regions"
 
 
 def main() -> None:
     seen = set()
-    rows = []
+    items = []
 
     for group_name, url in SOURCES:
         try:
@@ -70,8 +70,8 @@ def main() -> None:
             continue
 
         extinf = None
-        for raw_line in content.splitlines():
-            line = raw_line.strip()
+        for raw in content.splitlines():
+            line = raw.strip()
             if not line:
                 continue
             if line.startswith("#EXTINF"):
@@ -83,21 +83,20 @@ def main() -> None:
                     extinf = None
                     continue
                 seen.add(line)
-                final_group = classify(group_name, extinf or "", line)
-                tag = set_group(extinf or f"#EXTINF:-1,{final_group}", final_group)
-                rows.append((final_group, tag, line))
+                g = classify(group_name, extinf or "", line)
+                tag = set_group(extinf or f"#EXTINF:-1,{g}", g)
+                items.append((g, tag, line))
                 extinf = None
 
-    order = {"Sports - beIN": 0, "Morocco": 1, "News - Arabic": 2, "Kids": 3}
-    rows.sort(key=lambda r: (order.get(r[0], 99), r[0]))
+    items.sort(key=lambda x: x[0])
 
     out = ["#EXTM3U"]
-    for _, tag, url in rows:
+    for _, tag, url in items:
         out.append(tag)
         out.append(url)
 
     OUTPUT_FILE.write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(f"[OK] Saved {len(rows)} channels to {OUTPUT_FILE}")
+    print(f"[OK] Wrote {len(items)} channels")
 
 
 if __name__ == "__main__":
