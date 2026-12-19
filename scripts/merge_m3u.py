@@ -1,102 +1,100 @@
+import re
 import urllib.request
-from pathlib import Path
 
 SOURCES = [
-    ("01 - beIN Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-    ("02 - Morocco", "https://iptv-org.github.io/iptv/countries/ma.m3u"),
-    ("03 - News Arabic", "https://iptv-org.github.io/iptv/languages/ara.m3u"),
-    ("04 - Kids", "https://iptv-org.github.io/iptv/categories/kids.m3u"),
-    ("05 - Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
-    ("07 - World / Regions", "https://iptv-org.github.io/iptv/regions/arab.m3u"),
-    ("07 - World / Regions", "https://iptv-org.github.io/iptv/regions/afr.m3u"),
-    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/fr.m3u"),
-    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/es.m3u"),
-    ("07 - World / Regions", "https://iptv-org.github.io/iptv/countries/tr.m3u"),
+    ("Arab World", "https://iptv-org.github.io/iptv/regions/arab.m3u"),
+    ("Morocco", "https://iptv-org.github.io/iptv/countries/ma.m3u"),
+    ("Egypt", "https://iptv-org.github.io/iptv/countries/eg.m3u"),
+    ("Saudi Arabia", "https://iptv-org.github.io/iptv/countries/sa.m3u"),
+    ("UAE", "https://iptv-org.github.io/iptv/countries/ae.m3u"),
+    ("Qatar", "https://iptv-org.github.io/iptv/countries/qa.m3u"),
+    ("Kuwait", "https://iptv-org.github.io/iptv/countries/kw.m3u"),
+    ("Algeria", "https://iptv-org.github.io/iptv/countries/dz.m3u"),
+    ("Tunisia", "https://iptv-org.github.io/iptv/countries/tn.m3u"),
+    ("Africa", "https://iptv-org.github.io/iptv/regions/afr.m3u"),
+    ("France", "https://iptv-org.github.io/iptv/countries/fr.m3u"),
+    ("Spain", "https://iptv-org.github.io/iptv/countries/es.m3u"),
+    ("Germany", "https://iptv-org.github.io/iptv/countries/de.m3u"),
+    ("Italy", "https://iptv-org.github.io/iptv/countries/it.m3u"),
+    ("United Kingdom", "https://iptv-org.github.io/iptv/countries/uk.m3u"),
+    ("Asia", "https://iptv-org.github.io/iptv/regions/asia.m3u"),
+    ("Turkey", "https://iptv-org.github.io/iptv/countries/tr.m3u"),
+    ("India", "https://iptv-org.github.io/iptv/countries/in.m3u"),
+    ("Japan", "https://iptv-org.github.io/iptv/countries/jp.m3u"),
+    ("Americas", "https://iptv-org.github.io/iptv/regions/amer.m3u"),
+    ("United States", "https://iptv-org.github.io/iptv/countries/us.m3u"),
+    ("Canada", "https://iptv-org.github.io/iptv/countries/ca.m3u"),
+    ("Brazil", "https://iptv-org.github.io/iptv/countries/br.m3u"),
+    ("Sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+    ("Movies", "https://iptv-org.github.io/iptv/categories/movies.m3u"),
+    ("Series", "https://iptv-org.github.io/iptv/categories/series.m3u"),
+    ("Kids", "https://iptv-org.github.io/iptv/categories/kids.m3u"),
+    ("News", "https://iptv-org.github.io/iptv/categories/news.m3u"),
+    ("Documentary", "https://iptv-org.github.io/iptv/categories/documentary.m3u"),
+    ("Music", "https://iptv-org.github.io/iptv/categories/music.m3u"),
+    ("Entertainment", "https://iptv-org.github.io/iptv/categories/entertainment.m3u"),
 ]
 
-OUTPUT_FILE = Path("playlist.m3u")
-
-BEIN_KEYS = ("bein", "beinsport", "be in sport", "بي إن")
-MOROCCO_KEYS = ("morocco", "maroc", "2m", "al aoula", "arriadia", "medi1", "المغربية", "الرياضية")
-NEWS_KEYS = ("aljazeera", "alarabiya", "sky news", "bbc arabic", "france 24", "alhadath", "asharq", "الجزيرة", "العربية", "الحدث")
-KIDS_KEYS = ("spacetoon", "cartoon", "disney", "nick", "mbc3", "jeem", "baraem", "kids", "طيور")
+BEIN_GROUP = "00 - beIN Sports"
+BEIN_PATTERN = re.compile(r"\bbein(\s*sports)?\b", re.I)
+OUTPUT_FILE = "playlist.m3u"
 
 
-def fetch_text(url: str, timeout: int = 25) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
-
-
-def set_group(extinf: str, group_name: str) -> str:
-    safe = group_name.replace('"', "")
-    if 'group-title="' in extinf:
-        s = extinf.index('group-title="') + len('group-title="')
-        e = extinf.find('"', s)
-        if e != -1:
-            return extinf[:s] + safe + extinf[e:]
+def set_group(extinf: str, group: str) -> str:
+    if re.search(r'group-title="[^"]*"', extinf):
+        return re.sub(r'group-title="[^"]*"', f'group-title="{group}"', extinf)
     if "," in extinf:
-        p, t = extinf.split(",", 1)
-        return f'{p} group-title="{safe}",{t}'
-    return f'{extinf} group-title="{safe}"'
+        head, tail = extinf.rsplit(",", 1)
+        return f'{head} group-title="{group}",{tail}'
+    return f'{extinf} group-title="{group}"'
 
 
-def classify(source_group: str, extinf: str, url: str) -> str:
-    text = f"{extinf} {url}".lower()
-    if any(k in text for k in BEIN_KEYS):
-        return "01 - beIN Sports"
-    if source_group == "02 - Morocco" or any(k in text for k in MOROCCO_KEYS):
-        return "02 - Morocco"
-    if source_group == "04 - Kids" or any(k in text for k in KIDS_KEYS):
-        return "04 - Kids"
-    if source_group == "03 - News Arabic" or (
-        source_group == "07 - World / Regions" and any(k in text for k in NEWS_KEYS)
-    ):
-        return "03 - News Arabic"
-    if source_group in ("01 - beIN Sports", "05 - Sports"):
-        return "05 - Sports"
-    return "07 - World / Regions"
+def fetch_lines(url: str) -> list[str]:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        text = resp.read().decode("utf-8", errors="ignore")
+    return [line.strip() for line in text.splitlines() if line.strip()]
 
 
 def main() -> None:
-    seen = set()
-    items = []
+    seen_urls: set[str] = set()
+    bein_entries: list[tuple[str, str]] = []
+    other_entries: list[tuple[str, str]] = []
 
     for group_name, url in SOURCES:
         try:
-            content = fetch_text(url)
-        except Exception as e:
-            print(f"[WARN] {group_name}: {e}")
+            lines = fetch_lines(url)
+        except Exception as exc:
+            print(f"[SKIP] {group_name}: {exc}")
             continue
 
-        extinf = None
-        for raw in content.splitlines():
-            line = raw.strip()
-            if not line:
-                continue
-            if line.startswith("#EXTINF"):
-                extinf = line
-            elif line.startswith("#"):
-                continue
+        i = 0
+        while i < len(lines):
+            if (
+                lines[i].startswith("#EXTINF:")
+                and i + 1 < len(lines)
+                and not lines[i + 1].startswith("#")
+            ):
+                extinf, stream_url = lines[i], lines[i + 1]
+                if stream_url not in seen_urls:
+                    seen_urls.add(stream_url)
+                    if BEIN_PATTERN.search(extinf):
+                        bein_entries.append((set_group(extinf, BEIN_GROUP), stream_url))
+                    else:
+                        other_entries.append((set_group(extinf, group_name), stream_url))
+                i += 2
             else:
-                if line in seen:
-                    extinf = None
-                    continue
-                seen.add(line)
-                g = classify(group_name, extinf or "", line)
-                tag = set_group(extinf or f"#EXTINF:-1,{g}", g)
-                items.append((g, tag, line))
-                extinf = None
-
-    items.sort(key=lambda x: x[0])
+                i += 1
 
     out = ["#EXTM3U"]
-    for _, tag, url in items:
-        out.append(tag)
-        out.append(url)
+    for extinf, stream_url in bein_entries + other_entries:
+        out.append(extinf)
+        out.append(stream_url)
 
-    OUTPUT_FILE.write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(f"[OK] Wrote {len(items)} channels")
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+
+    print(f"Done. beIN: {len(bein_entries)}, Other: {len(other_entries)}, Total: {len(seen_urls)}")
 
 
 if __name__ == "__main__":
