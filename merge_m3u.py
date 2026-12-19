@@ -40,7 +40,12 @@ BEIN_PATTERN = re.compile(r"\bbein(\s*sports)?\b", re.I)
 
 MOROCCO_GROUP = "01 - Morocco"
 MOROCCO_PATTERN = re.compile(
-    r"\b(morocco|maroc|2m|medi1|arradia|arryadia|al aoula|tamazight|chada)\b",
+    r"\b("
+    r"morocco|maroc|maghrib|ma|"
+    r"al aoula|laayoune|laâyoune|dakhla|tamazight|arryadia|arradia|assadissa|ethaqafia|m24|"
+    r"2m|medi1|chada|tele maroc|télé maroc|el maghribia|al maghribia|"
+    r"snrt|hit radio|radio mars|aswat|mfm|cap radio|radio 2m|atlantic radio|chada fm|medradio|radio plus|yabiladi|luxe radio"
+    r")\b",
     re.I,
 )
 
